@@ -42,8 +42,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleName</key><string>SpotDiff</string>
   <key>CFBundleDisplayName</key><string>SpotDiff</string>
   <key>CFBundleIdentifier</key><string>com.mixedbybrendan.spotdiff</string>
-  <key>CFBundleVersion</key><string>1.3.0</string>
-  <key>CFBundleShortVersionString</key><string>1.3.0</string>
+  <key>CFBundleVersion</key><string>1.3.1</string>
+  <key>CFBundleShortVersionString</key><string>1.3.1</string>
   <key>CFBundleExecutable</key><string>SpotDiff</string>
   <key>CFBundleIconFile</key><string>SpotDiff</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -60,6 +60,8 @@ exec "$HOME/Library/Application Support/SpotDiff/venv/bin/python" -m spotdiff.ap
 LAUNCH
 chmod +x "$APP/Contents/MacOS/SpotDiff"
 touch "$APP"
+# refresh the Finder/Dock icon cache for the new icon
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" >/dev/null 2>&1 || true
 
 mkdir -p "$HOME/.local/bin"
 cat > "$HOME/.local/bin/spotdiff" <<CLI

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import logo from "@/assets/logo.png"
 
 export const KIND = {
   added: { label: "Added", color: "var(--k-added)" },
@@ -28,14 +29,9 @@ export function KindDot({ kind, className }) {
   return <span className={cn("inline-block size-2 shrink-0 rounded-full", className)} style={{ background: KIND[kind]?.color }} />
 }
 
-/** Two offset bars: the old cut over the new one. */
+/** The app icon, small. */
 export function Mark({ className }) {
-  return (
-    <svg viewBox="0 0 20 20" className={className} aria-hidden="true">
-      <rect x="2" y="5" width="11" height="3.5" rx="1.75" fill="currentColor" opacity="0.4" />
-      <rect x="7" y="11.5" width="11" height="3.5" rx="1.75" fill="var(--amber)" />
-    </svg>
-  )
+  return <img src={logo} alt="" draggable={false} className={cn("select-none", className)} />
 }
 
 export function Header({ pt, onRefresh, checking }) {
@@ -51,7 +47,7 @@ export function Header({ pt, onRefresh, checking }) {
   return (
     <header className="flex h-14 shrink-0 items-center justify-between border-b bg-deep px-6">
       <div className="flex items-center gap-2.5">
-        <Mark className="size-5 text-foreground" />
+        <Mark className="size-7" />
         <span className="text-[16px] font-medium tracking-[-0.01em]">SpotDiff</span>
       </div>
       <div className="flex items-center gap-3 text-[13px] text-subtle">

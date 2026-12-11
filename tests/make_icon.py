@@ -1,48 +1,83 @@
-"""Draw the SpotDiff icon (the two-bar mark on a graphite tile) as PNG + ICNS."""
-import io, os, struct, sys
+"""Build the SpotDiff app icons from art/SpotDiff-logo.png.
+
+Cuts the dark tile out of the flat logo, fits it to the macOS icon grid
+(824 px tile on a 1024 canvas, continuous-corner shape, soft shadow) and
+writes:
+  spotdiff/assets/SpotDiff.png    1024 px, used by the app window
+  spotdiff/assets/SpotDiff.icns   used by SpotDiff.app
+  ui/src/assets/logo.png          112 px tile for the app header
+Pillow only.
+"""
+import io, math, os, struct
 from PIL import Image, ImageDraw, ImageFilter
 
-S = 2048  # draw at 2x, downsample for clean edges
-img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-d = ImageDraw.Draw(img)
-pad = int(S * 100 / 1024)
-box = (pad, pad, S - pad, S - pad)
-r = int(S * 185 / 1024)
-# soft shadow
-sh = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-ImageDraw.Draw(sh).rounded_rectangle((box[0], box[1] + 24, box[2], box[3] + 24), r, fill=(0, 0, 0, 120))
-img = Image.alpha_composite(img, sh.filter(ImageFilter.GaussianBlur(28)))
-d = ImageDraw.Draw(img)
-# tile: one neutral, a small tone step from top to bottom
-tile = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-td = ImageDraw.Draw(tile)
-for y in range(box[1], box[3]):
-    t = (y - box[1]) / (box[3] - box[1])
-    c = int(36 - 12 * t)
-    td.line([(box[0], y), (box[2], y)], fill=(c, c, c + 2, 255))
-mask = Image.new("L", (S, S), 0)
-ImageDraw.Draw(mask).rounded_rectangle(box, r, fill=255)
-img.paste(tile, (0, 0), mask)
-d = ImageDraw.Draw(img)
-d.rounded_rectangle(box, r, outline=(255, 255, 255, 22), width=4)
-# mark: old cut bar (grey) over new cut bar (amber), offset
-u = (box[2] - box[0]) / 20.0
-def bar(x, y, w, h, fill):
-    x0, y0 = box[0] + x * u, box[1] + y * u
-    d.rounded_rectangle((x0, y0, x0 + w * u, y0 + h * u), h * u / 2, fill=fill)
-bar(3.2, 6.2, 9.6, 2.6, (130, 130, 136, 255))
-bar(7.2, 11.2, 9.6, 2.6, (232, 163, 61, 255))
-out = img.resize((1024, 1024), Image.LANCZOS)
-here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-png_path = os.path.join(here, "spotdiff", "assets", "SpotDiff.png")
-out.save(png_path)
-# ICNS: PNG payloads for 128, 256, 512 and 1024
-entries = b""
-for typ, size in ((b"ic07", 128), (b"ic08", 256), (b"ic09", 512), (b"ic10", 1024)):
-    buf = io.BytesIO()
-    out.resize((size, size), Image.LANCZOS).save(buf, "PNG")
-    data = buf.getvalue()
-    entries += typ + struct.pack(">I", len(data) + 8) + data
-icns = b"icns" + struct.pack(">I", len(entries) + 8) + entries
-open(os.path.join(here, "spotdiff", "assets", "SpotDiff.icns"), "wb").write(icns)
-print("icon written")
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(HERE, "art", "SpotDiff-logo.png")
+
+S = 2048                      # work at 2x, downsample at the end
+TILE = int(S * 824 / 1024)
+PAD = (S - TILE) // 2
+
+
+def squircle(size, n=5.0, steps=2048):
+    """Mask for a superellipse |x|^n + |y|^n <= 1 (Apple-style corners)."""
+    big = size * 4
+    m = Image.new("L", (big, big), 0)
+    r = big / 2
+    pts = []
+    for i in range(steps):
+        t = 2 * math.pi * i / steps
+        c, s = math.cos(t), math.sin(t)
+        pts.append((r + r * math.copysign(abs(c) ** (2 / n), c),
+                    r + r * math.copysign(abs(s) ** (2 / n), s)))
+    ImageDraw.Draw(m).polygon(pts, fill=255)
+    return m.resize((size, size), Image.LANCZOS)
+
+
+def tile_from_logo(path):
+    """Square crop of the logo's tile, inset a couple of px from its edge."""
+    src = Image.open(path).convert("RGB")
+    lit = src.convert("L").point(lambda v: 255 if v > 4 else 0)
+    l, t, r, b = lit.getbbox()
+    side = min(r - l, b - t) - 4
+    cx, cy = (l + r) / 2, (t + b) / 2
+    box = (round(cx - side / 2), round(cy - side / 2))
+    return src.crop((box[0], box[1], box[0] + side, box[1] + side))
+
+
+def main():
+    tile = tile_from_logo(SRC).resize((TILE, TILE), Image.LANCZOS).convert("RGBA")
+    mask = squircle(TILE)
+
+    canvas = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    shadow.paste((0, 0, 0, 120), (PAD, PAD + 24), mask)
+    canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(28)))
+    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    layer.paste(tile, (PAD, PAD), mask)
+    canvas = Image.alpha_composite(canvas, layer)
+
+    out = canvas.resize((1024, 1024), Image.LANCZOS)
+    assets = os.path.join(HERE, "spotdiff", "assets")
+    out.save(os.path.join(assets, "SpotDiff.png"), optimize=True)
+
+    entries = b""
+    for typ, size in ((b"ic07", 128), (b"ic08", 256), (b"ic09", 512), (b"ic10", 1024)):
+        buf = io.BytesIO()
+        out.resize((size, size), Image.LANCZOS).save(buf, "PNG", optimize=True)
+        data = buf.getvalue()
+        entries += typ + struct.pack(">I", len(data) + 8) + data
+    with open(os.path.join(assets, "SpotDiff.icns"), "wb") as f:
+        f.write(b"icns" + struct.pack(">I", len(entries) + 8) + entries)
+
+    # header mark: just the tile, no shadow or margin
+    head = Image.new("RGBA", (TILE, TILE), (0, 0, 0, 0))
+    head.paste(tile, (0, 0), mask)
+    ui_assets = os.path.join(HERE, "ui", "src", "assets")
+    os.makedirs(ui_assets, exist_ok=True)
+    head.resize((112, 112), Image.LANCZOS).save(os.path.join(ui_assets, "logo.png"), optimize=True)
+    print("icons written")
+
+
+if __name__ == "__main__":
+    main()

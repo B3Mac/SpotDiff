@@ -1,3 +1,5 @@
+<p align="center"><img src="spotdiff/assets/SpotDiff.png" width="220" alt="SpotDiff icon"></p>
+
 # SpotDiff
 
 Drop in the old and new OMF/AAF from editorial. SpotDiff shows what was added, moved, trimmed, changed level or removed. Then it spots those clips into the open Pro Tools session: new tracks, exact source in/out, handles kept in the file, and a marker at each change.
@@ -75,6 +77,7 @@ All third-party code was reviewed before use:
 ```bash
 python3 tests/test_spotdiff.py                         # readers, diff, WAVs, fake Pro Tools
 cd ui && npm ci --ignore-scripts && npx vite build     # rebuild spotdiff/web
+python3 tests/make_icon.py                             # icons from art/SpotDiff-logo.png
 ```
 
 ## Credits
