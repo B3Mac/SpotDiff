@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.part
+.venv/
+
+# UI build tooling (the built app in spotdiff/web is committed on purpose,
+# so installing never needs Node)
+ui/node_modules/
+ui/dist/
+
+# test and scratch output
+tests/out/
+*.omf
+*.aaf
+!tests/**/*.py
+
+# macOS
+.DS_Store

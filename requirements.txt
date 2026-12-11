@@ -1,0 +1,7 @@
+# Audited Dec 2026. Wheels only (no setup.py runs), except proxy_tools, a
+# 200-line pure-Python sdist pywebview needs (audited: no network, no exec).
+grpcio>=1.60,<2          # Pro Tools Scripting (PTSL) transport, localhost only
+pywebview==6.2.1         # native window (WKWebView); its server binds 127.0.0.1
+bottle==0.13.5           # used by pywebview to serve the UI locally
+proxy_tools==0.1.0
+typing_extensions>=4.0
